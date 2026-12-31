@@ -8,6 +8,15 @@ export interface MoveMessage {
   y: number;
   dir: Direction;
   moving: boolean;
+  /** Per-client counter, echoed back as Player.moveSeq once handled. */
+  seq?: number;
+}
+
+/** Same shape as the DOM's RTCIceServer, which the server can't import. */
+export interface IceServer {
+  urls: string | string[];
+  username?: string;
+  credential?: string;
 }
 
 export interface MediaStateMessage {
@@ -143,4 +152,6 @@ export const MSG = {
   mapSaveResult: "map:save:result",
   /** Sent to each member on join so the Invite button can build a link. */
   inviteToken: "invite:token",
+  /** Call relay servers with credentials, sent once per join. */
+  iceServers: "ice:servers",
 } as const;

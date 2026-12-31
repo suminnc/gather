@@ -40,6 +40,7 @@ import {
 } from "./schema/SpaceState";
 import { computeLinkDiff } from "../logic/proximity";
 import { loadMap, saveMap } from "../maps/store";
+import { relayServers } from "../rtc-relay";
 import { authEnabled, verifyIdToken, type AuthUser } from "../auth/google";
 import {
   addMember,
@@ -188,6 +189,11 @@ export class SpaceRoom extends Room<SpaceState> {
     this.state.players.set(client.sessionId, p);
 
     client.send(MSG.chatHistory, this.chatLog);
+    void relayServers().then((servers) => {
+      if (servers.length > 0 && this.clients.includes(client)) {
+        client.send(MSG.iceServers, servers);
+      }
+    });
     // Any member can invite; the tokenized link is what the Invite button
     // copies. Guests can't mint invites, and in open mode (auth disabled)
     // the button falls back to the plain URL.
@@ -307,6 +313,9 @@ export class SpaceRoom extends Room<SpaceState> {
   private handleMove(client: Client, msg: MoveMessage) {
     const p = this.state.players.get(client.sessionId);
     if (!p) return;
+    // Acknowledge even moves rejected below, so the client knows this
+    // position is the answer to its latest move and corrects itself.
+    if (Number.isSafeInteger(msg.seq)) p.moveSeq = msg.seq!;
     const x = Math.trunc(msg.x);
     const y = Math.trunc(msg.y);
     if (!inBounds(this.map, x, y)) return;

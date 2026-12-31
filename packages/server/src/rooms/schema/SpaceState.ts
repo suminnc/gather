@@ -16,6 +16,8 @@ export class Player extends Schema {
   @type("boolean") sitting = false;
   /** Kart id while riding, "" otherwise. */
   @type("string") riding = "";
+  /** Last move message handled, accepted or not (see MoveMessage.seq). */
+  @type("number") moveSeq = 0;
 }
 
 /** A rideable go-kart; unridden karts sit at (x, y). */

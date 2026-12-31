@@ -25,6 +25,7 @@ import {
   sendKartDismount,
   sendKartMount,
   sendMove,
+  movesSettled,
 } from "../net/connection";
 import { ensureCustomAvatar } from "./customAvatar";
 
@@ -559,7 +560,9 @@ export class SpaceScene extends Phaser.Scene {
     void this.buildMap(map);
     // The server may have respawned us out of a new wall.
     const me = players.get(this.myId);
-    if (me && !this.hopping) this.snapLocal(me.x, me.y);
+    if (me && !this.hopping && movesSettled(me.moveSeq)) {
+      this.snapLocal(me.x, me.y);
+    }
   }
 
   private snapLocal(x: number, y: number): void {
@@ -594,8 +597,10 @@ export class SpaceScene extends Phaser.Scene {
 
       if (id === this.myId) {
         this.applySeatAndKart(entry, info);
-        // Local movement is client-driven; only correct on server respawn.
-        const idle = !this.hopping && !this.heldVector();
+        // Local movement is client-driven; only correct when the server
+        // disagrees (respawn, rejected move), not when it is merely behind.
+        const idle =
+          !this.hopping && !this.heldVector() && movesSettled(info.moveSeq);
         if (idle && (info.x !== this.localX || info.y !== this.localY)) {
           this.snapLocal(info.x, info.y);
         }

@@ -5,6 +5,7 @@ import {
   type ChatScope,
   type Direction,
   type EmoteRelayMessage,
+  type IceServer,
   type MapDoc,
   type ProximityMessage,
   type RtcRelayMessage,
@@ -32,6 +33,8 @@ import {
 import { PeerManager } from "../rtc/PeerManager";
 
 let room: Room | null = null;
+/** Counter stamped on each move; the server echoes the last one handled. */
+let moveSeq = 0;
 export let peers: PeerManager | null = null;
 
 // Where the game server lives. Priority: explicit VITE_SERVER_URL (set
@@ -115,6 +118,7 @@ export async function connect(
     guest: auth?.guest,
   });
   room = r;
+  moveSeq = 0;
 
   if (import.meta.env.DEV) {
     (window as any).__room = r;
@@ -151,6 +155,7 @@ export async function connect(
         sharing: p.sharing,
         sitting: p.sitting,
         riding: p.riding,
+        moveSeq: p.moveSeq,
       });
     $(p).onChange(sync);
     sync();
@@ -227,6 +232,9 @@ export async function connect(
   r.onMessage(MSG.emoteRelay, (m: EmoteRelayMessage) =>
     setEmote(m.from, m.emote)
   );
+  r.onMessage(MSG.iceServers, (servers: IceServer[]) =>
+    manager.setRelayServers(servers)
+  );
   r.onMessage(MSG.inviteToken, (m: { token: string }) => {
     useStore.setState({ inviteToken: m.token });
   });
@@ -282,7 +290,15 @@ export function sendMove(
   dir: Direction,
   moving: boolean
 ): void {
-  room?.send(MSG.move, { x, y, dir, moving });
+  room?.send(MSG.move, { x, y, dir, moving, seq: ++moveSeq });
+}
+
+/**
+ * Whether the server has handled every move sent so far. Until then its
+ * position for us is simply old, by the network round trip.
+ */
+export function movesSettled(ackedSeq: number | undefined): boolean {
+  return ackedSeq === undefined || ackedSeq === moveSeq;
 }
 
 export function sendChat(scope: ChatScope, text: string, to?: string): void {

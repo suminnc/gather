@@ -21,6 +21,7 @@ import {
 } from "./auth/google";
 import { getSpace, initRegistry, spacesFor } from "./auth/registry";
 import { kvEnabled } from "./storage/kv";
+import { relayProvider } from "./rtc-relay";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const CLIENT_DIST = path.resolve(HERE, "../../client/dist");
@@ -116,6 +117,6 @@ await initRegistry();
 
 server.listen(PORT, () => {
   console.log(
-    `gather server listening on :${PORT} (storage: ${kvEnabled ? "upstash" : "disk"})`
+    `gather server listening on :${PORT} (storage: ${kvEnabled ? "upstash" : "disk"}, call relay: ${relayProvider ?? "none"})`
   );
 });

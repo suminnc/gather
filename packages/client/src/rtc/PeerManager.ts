@@ -1,4 +1,9 @@
-import type { ProximityMessage, RtcData, RtcRelayMessage } from "@gather/shared";
+import type {
+  IceServer,
+  ProximityMessage,
+  RtcData,
+  RtcRelayMessage,
+} from "@gather/shared";
 import {
   removePeerMedia,
   setPeerMedia,
@@ -13,23 +18,13 @@ export interface Signaling {
   screenStop(): void;
 }
 
-const RTC_CONFIG: RTCConfiguration = {
-  iceServers: [
-    { urls: "stun:stun.l.google.com:19302" },
-    // Open Relay (metered.ca) free TURN. STUN alone can't connect peers
-    // behind symmetric NATs, which is the common "calls work on
-    // localhost but not in production" failure.
-    {
-      urls: [
-        "turn:staticauth.openrelay.metered.ca:80",
-        "turn:staticauth.openrelay.metered.ca:443",
-        "turn:staticauth.openrelay.metered.ca:443?transport=tcp",
-      ],
-      username: "openrelayproject",
-      credential: "openrelayproject",
-    },
-  ],
-};
+/**
+ * STUN finds direct routes. Peers behind strict NATs also need a TURN
+ * relay, whose servers arrive from the game server after joining.
+ */
+const STUN_SERVERS: RTCIceServer[] = [
+  { urls: "stun:stun.l.google.com:19302" },
+];
 
 interface PeerConn {
   pc: RTCPeerConnection;
@@ -49,6 +44,7 @@ export class PeerManager {
   private conns = new Map<string, PeerConn>();
   /** peerId -> announced screen-share MediaStream id (kept across relinks). */
   private screenIds = new Map<string, string>();
+  private iceServers = STUN_SERVERS;
   private localStream: MediaStream | null = null;
   private screenStream: MediaStream | null = null;
 
@@ -91,6 +87,15 @@ export class PeerManager {
         },
       }));
       this.signal.mediaState(false, false);
+    }
+  }
+
+  /** Adopt relay servers, including for calls already trying to connect. */
+  setRelayServers(servers: IceServer[]): void {
+    this.iceServers = [...STUN_SERVERS, ...servers];
+    for (const { pc } of this.conns.values()) {
+      pc.setConfiguration({ iceServers: this.iceServers });
+      if (pc.connectionState !== "connected") pc.restartIce();
     }
   }
 
@@ -216,7 +221,7 @@ export class PeerManager {
     const existing = this.conns.get(id);
     if (existing) return existing;
 
-    const pc = new RTCPeerConnection(RTC_CONFIG);
+    const pc = new RTCPeerConnection({ iceServers: this.iceServers });
     const conn: PeerConn = {
       pc,
       polite: this.myId < id,
