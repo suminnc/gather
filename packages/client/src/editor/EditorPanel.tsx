@@ -10,6 +10,7 @@ import {
   type EditorTool,
 } from "../store";
 import { FloatingPanel } from "../ui/FloatingPanel";
+import { Icon } from "../ui/Icon";
 import { TileDesigner } from "./TileDesigner";
 
 const FLOOR_GIDS = [0, 1, 2, 3, 4, 5, 6, 7];
@@ -36,23 +37,23 @@ const GID_NAMES: Record<number, string> = {
   13: "Stone block wall",
   14: "Gray brick wall",
   15: "Beige brick wall",
-  16: "Chair (facing down) — sit by stepping on",
-  17: "Chair (facing up) — sit by stepping on",
-  18: "Armchair — sit by stepping on",
-  19: "White chair — sit by stepping on",
+  16: "Chair, facing down. Step on it to sit",
+  17: "Chair, facing up. Step on it to sit",
+  18: "Armchair. Step on it to sit",
+  19: "White chair. Step on it to sit",
   20: "Small table",
   21: "Bookshelf",
   22: "Piano",
   23: "Screen (left)",
   24: "Screen (middle)",
   25: "Screen (right)",
-  26: "Speaker — plays music for its room",
+  26: "Speaker. Plays music for its room",
   27: "Potted plant",
-  28: "Door — lockable from inside",
+  28: "Door. Locks from inside",
   29: "Tree",
   30: "Pine tree",
   31: "Bush",
-  32: "Go-kart — step on to ride, E to hop off",
+  32: "Go-kart. Step on to ride, E to hop off",
 };
 
 function TileSwatch({
@@ -98,7 +99,7 @@ function TileSwatch({
             onDelete();
           }}
         >
-          ✕
+          <Icon name="close" size={12} />
         </span>
       )}
     </button>
@@ -210,7 +211,7 @@ function PendingZoneForm() {
           checked={theater}
           onChange={(e) => setTheater(e.target.checked)}
         />
-        🎬 Movie theater (shared video screen)
+        Movie theater with a shared screen
       </label>
       <div className="zone-form-row">
         <input
@@ -234,12 +235,13 @@ export function EditorPanel() {
   // mutates the draft in place.
   useStore((s) => s.editor.draftRev);
   const draft = useStore((s) => s.editor.draft);
+  const tool = useStore((s) => s.editor.tool);
   const [designing, setDesigning] = useState(false);
   if (!draft) return null;
 
   const save = () => {
     if (!validateMap(draft)) {
-      showEditorToast("Invalid map — needs ≥1 spawn on walkable ground");
+      showEditorToast("Add a spawn point on open floor before saving");
       return;
     }
     sendMapSave(draft);
@@ -254,15 +256,15 @@ export function EditorPanel() {
     <FloatingPanel
       id="editor"
       className="editor-panel"
-      defaultRect={{ x: -12, y: 60, w: 320 }}
+      defaultRect={{ x: -12, y: 12, w: 328 }}
     >
       <div className="editor-header fp-drag">
         <span>Map editor</span>
         <div>
-          <button className="primary" onClick={save}>
-            Save
-          </button>
           <button onClick={exitEditor}>Cancel</button>
+          <button className="primary" onClick={save}>
+            Save map
+          </button>
         </div>
       </div>
 
@@ -277,7 +279,8 @@ export function EditorPanel() {
 
       <div className="editor-section">
         <button onClick={() => setDesigning(!designing)}>
-          {designing ? "Close tile designer" : "🎨 Design your own tile…"}
+          <Icon name="pencil" />
+          {designing ? "Close tile designer" : "Design your own tile"}
         </button>
       </div>
       {designing && <TileDesigner onClose={() => setDesigning(false)} />}
@@ -291,8 +294,14 @@ export function EditorPanel() {
           <ToolButton tool="spawn" label="Spawns" />
         </div>
         <div className="editor-hint">
-          Zones: drag a rectangle. Spawns: click to add/remove (
-          {draft.spawns.length} placed). Pan with WASD/arrows.
+          {tool === "zone"
+            ? "Drag a rectangle on the map to mark out a zone."
+            : tool === "spawn"
+              ? `Click a floor tile to add or remove a spawn point (${draft.spawns.length} placed).`
+              : tool === "eraseWall" || tool === "eraseObject"
+                ? "Click or drag on the map to erase."
+                : "Click or drag on the map to paint."}{" "}
+          Move around with WASD or the arrow keys.
         </div>
       </div>
 
@@ -305,10 +314,17 @@ export function EditorPanel() {
             <div key={z.id} className="zone-row">
               <span className="zone-color" style={{ background: z.color }} />
               <span className="zone-name">
-                {z.kind === "theater" ? "🎬 " : ""}
                 {z.name}
+                {z.kind === "theater" && <Icon name="tv" size={18} />}
               </span>
-              <button onClick={() => deleteZone(z.id)}>✕</button>
+              <button
+                className="quiet"
+                aria-label={`Delete zone ${z.name}`}
+                title="Delete zone"
+                onClick={() => deleteZone(z.id)}
+              >
+                <Icon name="close" />
+              </button>
             </div>
           ))}
         </div>

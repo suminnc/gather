@@ -4,6 +4,7 @@ import { sendChat } from "../net/connection";
 import { useStore } from "../store";
 import { IS_TOUCH_DEVICE } from "./TouchControls";
 import { FloatingPanel } from "./FloatingPanel";
+import { Icon } from "./Icon";
 
 /** Conversation key: a shared scope, or a per-person DM thread. */
 type Convo = "nearby" | "everyone" | `dm:${string}`;
@@ -98,8 +99,13 @@ export function ChatPanel() {
   if (!open) {
     const total = chat.length - Object.values(seen).reduce((a, b) => a + b, 0);
     return (
-      <button className="chat-open" onClick={() => setOpen(true)}>
-        💬 Chat{total > 0 ? ` (${total})` : ""}
+      <button
+        className="chat-open"
+        aria-label={total > 0 ? `Chat, ${total} unread` : "Chat"}
+        onClick={() => setOpen(true)}>
+        <Icon name="message" />
+        <span className="chat-open-label">Chat</span>
+        {total > 0 && <span className="chat-badge">{total}</span>}
       </button>
     );
   }
@@ -110,11 +116,17 @@ export function ChatPanel() {
     <FloatingPanel
       id="chat"
       className="chat-panel"
-      defaultRect={{ x: 12, y: -12, w: 300, h: 320 }}
+      defaultRect={{ x: 12, y: innerWidth <= 640 ? -136 : -12, w: 300, h: 320 }}
     >
       <div className="chat-header fp-drag">
         <span>Chat</span>
-        <button onClick={() => setOpen(false)}>—</button>
+        <button
+          className="quiet"
+          aria-label="Minimize chat"
+          onClick={() => setOpen(false)}
+        >
+          <Icon name="minus" />
+        </button>
       </div>
       <div className="chat-tabs">
         {(["nearby", "everyone"] as const).map((c) => (
@@ -123,7 +135,7 @@ export function ChatPanel() {
             className={`chat-tab ${convo === c ? "active" : ""}`}
             onClick={() => setConvo(c)}
           >
-            {c === "nearby" ? "💬 nearby" : "📢 everyone"}
+            {c === "nearby" ? "Nearby" : "Everyone"}
             {unread(c) > 0 && convo !== c && (
               <span className="chat-badge">{unread(c)}</span>
             )}
@@ -138,7 +150,7 @@ export function ChatPanel() {
               title={players.has(id) ? name : `${name} (left)`}
               onClick={() => setConvo(c)}
             >
-              🔒 {name}
+              {name}
               {unread(c) > 0 && convo !== c && (
                 <span className="chat-badge">{unread(c)}</span>
               )}
@@ -147,10 +159,11 @@ export function ChatPanel() {
         })}
         <button
           className="chat-tab chat-tab-new"
+          aria-label="Message someone directly"
           title="Message someone directly"
           onClick={() => setPicking(!picking)}
         >
-          +
+          <Icon name="plus" size={16} />
         </button>
       </div>
       {picking && (
@@ -173,23 +186,37 @@ export function ChatPanel() {
         </div>
       )}
       <div className="chat-log" ref={logRef}>
-        {messages.map((m) => (
+        {messages.length === 0 && (
+          <p className="chat-empty">
+            {convo === "nearby"
+              ? "Messages here reach people standing close to you."
+              : convo === "everyone"
+                ? "Messages here reach the whole workspace."
+                : `Only you and ${dmPeers.get(convo.slice(3)) ?? "they"} can read this.`}
+          </p>
+        )}
+        {messages.map((m, i) => (
           <div
             key={m.id}
             className={`chat-msg ${m.from === sessionId ? "mine" : ""}`}
           >
-            <span className="chat-from">{m.fromName}</span>
+            {messages[i - 1]?.from !== m.from && (
+              <span className="chat-from">{m.fromName}</span>
+            )}
             <span className="chat-text">{m.text}</span>
           </div>
         ))}
       </div>
       <div className="chat-input-row">
         <input
+          aria-label="Message"
           value={text}
           placeholder={
             convo.startsWith("dm:")
-              ? `Message ${dmPeers.get(convo.slice(3)) ?? ""}…`
-              : `Message ${convo}…`
+              ? `Message ${dmPeers.get(convo.slice(3)) ?? ""}`
+              : convo === "nearby"
+                ? "Message people nearby"
+                : "Message everyone"
           }
           maxLength={500}
           onChange={(e) => setText(e.target.value)}

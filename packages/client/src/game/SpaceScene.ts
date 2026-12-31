@@ -1,4 +1,5 @@
 import Phaser from "phaser";
+import micOffSvg from "pixelarticons/svg/mic-off.svg?raw";
 import {
   AVATARS,
   CUSTOM_TILE_RES,
@@ -63,10 +64,27 @@ function lineTiles(
   }
 }
 
+/** The one pixel face used for anything written inside the world. */
+const WORLD_FONT = '"Pixelify Sans", ui-sans-serif, sans-serif';
+const MIC_OFF_KEY = "mic-off";
+
+/** Ink or white, whichever reads better on a zone's own color. */
+function readableOn(rgb: number): string {
+  if (Number.isNaN(rgb)) return "#ffffff";
+  const lin = (v: number) =>
+    v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+  const [r, g, b] = [rgb >> 16, (rgb >> 8) & 255, rgb & 255].map((v) =>
+    lin(v / 255)
+  );
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.2 ? "#1d2f2b" : "#ffffff";
+}
+
 interface PlayerEntry {
   container: Phaser.GameObjects.Container;
   sprite: Phaser.GameObjects.Sprite;
   label: Phaser.GameObjects.Text;
+  /** Red tab beside the name while their microphone is off. */
+  micMark: Phaser.GameObjects.Image;
   /** Kart drawn under the avatar while riding. */
   kart?: Phaser.GameObjects.Image;
   avatar: string;
@@ -305,7 +323,7 @@ export class SpaceScene extends Phaser.Scene {
       const doorLocked = lockedDoors.has(`${nx},${ny}`);
       if (doorLocked && this.time.now - this.lockedToastAt > 1500) {
         this.lockedToastAt = this.time.now;
-        showEditorToast("🔒 The door is locked.");
+        showEditorToast("The door is locked");
       }
       // Blocked: just face that way (dist 0 keeps the server happy).
       this.setIdle(this.myId, dir);
@@ -439,6 +457,8 @@ export class SpaceScene extends Phaser.Scene {
     // Destroy consumers of the live texture before it is replaced.
     this.decor.forEach((o) => o.destroy());
     this.decor = [];
+    this.kartSprites.forEach((k) => k.destroy());
+    this.kartSprites.clear();
     this.floorLayer?.destroy();
     this.wallsLayer?.destroy();
     this.tilemap?.destroy();
@@ -472,6 +492,10 @@ export class SpaceScene extends Phaser.Scene {
     this.wallsLayer.setDepth(1).setScale(CELL_SCALE);
     this.fillLayers(doc);
     this.redrawDecor(doc);
+    // The store subscription only reports changes, so parked karts would
+    // stay invisible until someone first rode one.
+    const { editor, karts } = useStore.getState();
+    if (!editor.active) this.syncKarts(karts);
 
     this.worldW = doc.width * TILE_SIZE;
     this.worldH = doc.height * TILE_SIZE;
@@ -542,10 +566,15 @@ export class SpaceScene extends Phaser.Scene {
           .setOrigin(0)
           .setDepth(2),
         this.add
-          .text(zone.x * TILE_SIZE + 3, zone.y * TILE_SIZE + 2, zone.name, {
-            fontFamily: "monospace",
+          // Hung on the wall just above the zone, where furniture can't
+          // cover it.
+          .text(zone.x * TILE_SIZE, Math.max(0, zone.y * TILE_SIZE - 24), zone.name, {
+            fontFamily: WORLD_FONT,
             fontSize: "10px",
-            color: zone.color,
+            // A solid sign in the zone's color, readable on any floor.
+            color: readableOn(color),
+            backgroundColor: zone.color,
+            padding: { x: 4, y: 2 },
             resolution: 4,
           })
           .setDepth(2)
@@ -589,8 +618,8 @@ export class SpaceScene extends Phaser.Scene {
         continue;
       }
 
-      const label = info.micOn ? info.name : `🔇 ${info.name}`;
-      if (entry.label.text !== label) entry.label.setText(label);
+      if (entry.label.text !== info.name) entry.label.setText(info.name);
+      this.placeMicMark(entry, info.micOn);
 
       if (id === this.myId) {
         this.applySeatAndKart(entry, info);
@@ -644,20 +673,49 @@ export class SpaceScene extends Phaser.Scene {
       .sprite(0, 0, avatar, DIR_ROW[info.dir] * 3 + 1)
       .setOrigin(0.5);
     const label = this.add
-      .text(0, -24, info.micOn ? info.name : `🔇 ${info.name}`, {
-        fontFamily: "monospace",
+      .text(0, -24, info.name, {
+        fontFamily: WORLD_FONT,
         fontSize: "9px",
-        color: id === this.myId ? "#9ee6a8" : "#ffffff",
-        backgroundColor: "rgba(0,0,0,0.55)",
-        padding: { x: 3, y: 1 },
+        fontStyle: "600",
+        color: id === this.myId ? "#ffffff" : "#1d2f2b",
+        backgroundColor: id === this.myId ? "#12665f" : "#fbfdf9",
+        padding: { x: 4, y: 2 },
         // Render the texture at 4x so camera zoom doesn't blur it.
         resolution: 4,
       })
       .setOrigin(0.5);
+    const micMark = this.add
+      .image(0, -24, this.micOffTexture())
+      .setOrigin(1, 0.5)
+      .setDisplaySize(label.height, label.height);
     const container = this.add
-      .container(px(info.x), px(info.y), [sprite, label])
+      .container(px(info.x), px(info.y), [sprite, label, micMark])
       .setDepth(px(info.y));
-    return { container, sprite, label, avatar, x: info.x, y: info.y };
+    const entry = { container, sprite, label, micMark, avatar, x: info.x, y: info.y };
+    this.placeMicMark(entry, info.micOn);
+    return entry;
+  }
+
+  private micOffTexture(): string {
+    if (!this.textures.exists(MIC_OFF_KEY)) {
+      const tex = this.textures.createCanvas(MIC_OFF_KEY, 72, 72)!;
+      const ctx = tex.context;
+      ctx.fillStyle = "#a93a26";
+      ctx.fillRect(0, 0, 72, 72);
+      ctx.translate(6, 6);
+      ctx.scale(2.5, 2.5);
+      ctx.fillStyle = "#ffffff";
+      for (const [, d] of micOffSvg.matchAll(/ d="([^"]+)"/g)) {
+        ctx.fill(new Path2D(d));
+      }
+      tex.refresh();
+    }
+    return MIC_OFF_KEY;
+  }
+
+  /** The red tab on the left of a muted player's name tag. */
+  private placeMicMark(entry: PlayerEntry, micOn: boolean): void {
+    entry.micMark.setVisible(!micOn).setX(-entry.label.width / 2);
   }
 
   /** Chair squat + kart-under-avatar visuals, driven by server state. */

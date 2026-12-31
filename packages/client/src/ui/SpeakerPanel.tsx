@@ -10,6 +10,7 @@ import {
 import { sendSpeaker } from "../net/connection";
 import { useStore, type SpeakerInfo } from "../store";
 import { FloatingPanel } from "./FloatingPanel";
+import { Icon } from "./Icon";
 
 const PANEL_W = 360;
 const VOL_KEY = "gather:musicVol";
@@ -161,18 +162,21 @@ export function SpeakerPanel() {
       className="music-panel"
       defaultRect={{
         x: Math.max(8, Math.round((innerWidth - PANEL_W) / 2)),
-        y: 56,
+        y: innerWidth <= 640 ? 230 : 132, // clear of the theater bar
         w: PANEL_W,
       }}
       resizable={false}
     >
       <div className="editor-header fp-drag">
-        <span>🎵 Music</span>
+        <span className="panel-title">
+          <Icon name="music" /> Music
+        </span>
         {playing.length > 0 && (
           <div className="music-volume" title="Music volume (just for you)">
-            <span>{vol === 0 ? "🔇" : "🔊"}</span>
+            <Icon name={vol === 0 ? "volumeOff" : "volume"} />
             <input
               type="range"
+              aria-label="Music volume, just for you"
               min={0}
               max={100}
               value={vol}
@@ -194,14 +198,13 @@ export function SpeakerPanel() {
       ))}
       {playing.some((s) => s.info.provider !== "youtube") && (
         <div className="music-hint">
-          Spotify / Apple Music can't auto-start — press play on the widget.
+          Spotify and Apple Music need you to press play yourself.
         </div>
       )}
 
       {near ? (
         <div className="speaker-controls">
-          <span title="You're next to a speaker">📻</span>
-          {nearState ? (
+                    {nearState ? (
             <>
               {nearState.provider === "youtube" && (
                 <button
@@ -214,15 +217,19 @@ export function SpeakerPanel() {
                     )
                   }
                 >
-                  {nearState.playing ? "⏸ Pause for room" : "▶ Play"}
+                  <Icon name={nearState.playing ? "pause" : "play"} />
+                  {nearState.playing ? "Pause for the room" : "Play for the room"}
                 </button>
               )}
-              <button onClick={() => sendSpeaker(near.id, "stop")}>⏹ Stop</button>
+              <button onClick={() => sendSpeaker(near.id, "stop")}>
+                <Icon name="stop" /> Stop
+              </button>
             </>
           ) : (
             <>
               <input
-                placeholder="YouTube / Spotify / Apple Music link…"
+                aria-label="Music link"
+                placeholder="YouTube, Spotify or Apple Music link"
                 value={url}
                 onChange={(e) => setUrl(e.target.value)}
                 onFocus={() => useStore.setState({ typingLock: true })}
@@ -244,7 +251,7 @@ export function SpeakerPanel() {
         </div>
       ) : (
         <div className="music-hint">
-          🔊 Room music — walk up to the speaker to control it.
+          Walk up to the speaker to change what's playing.
         </div>
       )}
     </FloatingPanel>

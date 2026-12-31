@@ -1,35 +1,43 @@
 import { peers } from "../net/connection";
 import { useStore } from "../store";
+import { Icon } from "./Icon";
 
 export function MediaControls() {
   const media = useStore((s) => s.media);
+  const blocked = "Camera and microphone are blocked";
+  const mic = media.micOn ? "Mute microphone" : "Unmute microphone";
+  const cam = media.camOn ? "Turn camera off" : "Turn camera on";
+  const share = media.sharing ? "Stop sharing" : "Share your screen";
 
   return (
     <div className="media-controls">
       <button
         disabled={!media.hasMedia}
-        className={media.micOn ? "active" : "muted"}
-        title={media.hasMedia ? "Toggle microphone" : "No mic/cam access"}
+        className={media.micOn ? "" : "muted"}
+        aria-label={mic}
+        title={media.hasMedia ? mic : blocked}
         onClick={() => peers?.setMic(!media.micOn)}
       >
-        {media.micOn ? "🎤" : "🔇"}
+        <Icon name={media.micOn ? "mic" : "micOff"} />
       </button>
       <button
         disabled={!media.hasMedia}
-        className={media.camOn ? "active" : "muted"}
-        title={media.hasMedia ? "Toggle camera" : "No mic/cam access"}
+        className={media.camOn ? "" : "muted"}
+        aria-label={cam}
+        title={media.hasMedia ? cam : blocked}
         onClick={() => peers?.setCam(!media.camOn)}
       >
-        {media.camOn ? "📷" : "🚫"}
+        <Icon name="video" struck={!media.camOn} />
       </button>
       <button
         className={media.sharing ? "active" : ""}
-        title={media.sharing ? "Stop sharing" : "Share screen"}
+        aria-label={share}
+        title={share}
         onClick={() =>
           media.sharing ? peers?.stopScreenShare() : void peers?.startScreenShare()
         }
       >
-        🖥️
+        <Icon name="monitor" />
       </button>
     </div>
   );

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { sendTheater } from "../net/connection";
 import { setTheaterCams, useStore } from "../store";
+import { Icon } from "./Icon";
 
 /** Accepts a YouTube URL in any common form, or a bare video id. */
 function parseVideoId(input: string): string | null {
@@ -56,7 +57,8 @@ export function TheaterOverlay() {
   const urlForm = (
     <div className="theater-form">
       <input
-        placeholder="Paste a YouTube link…"
+        aria-label="YouTube link"
+        placeholder="Paste a YouTube link"
         value={url}
         onChange={(e) => setUrl(e.target.value)}
         onFocus={() => useStore.setState({ typingLock: true })}
@@ -74,7 +76,8 @@ export function TheaterOverlay() {
   if (!theater) {
     return (
       <div className="theater-bar">
-        <span>🎬 {zone.name}</span>
+        <Icon name="tv" />
+        <span>{zone.name}</span>
         {urlForm}
       </div>
     );
@@ -83,7 +86,7 @@ export function TheaterOverlay() {
   if (minimized) {
     return (
       <button className="theater-bar" onClick={() => setMinimized(false)}>
-        🎬 {zone.name} — back to the screen
+        <Icon name="tv" /> Back to the screen
       </button>
     );
   }
@@ -117,16 +120,18 @@ export function TheaterOverlay() {
               sendTheater(theater.playing ? "pause" : "play", undefined, positionMs())
             }
           >
-            {theater.playing ? "⏸ Pause for everyone" : "▶ Play"}
+            <Icon name={theater.playing ? "pause" : "play"} />
+            {theater.playing ? "Pause for everyone" : "Play for everyone"}
           </button>
           <button onClick={() => setPicking(!picking)}>Change video</button>
           <button
             onClick={() => setTheaterCams(!cams)}
             title="Show or hide everyone's cameras over the theater"
           >
-            {cams ? "🎥 Hide cameras" : "🎥 Show cameras"}
+            <Icon name="video" struck={!cams} />
+            {cams ? "Hide cameras" : "Show cameras"}
           </button>
-          <button onClick={() => sendTheater("stop")}>⏹ End</button>
+          <button onClick={() => sendTheater("stop")}><Icon name="stop" /> End</button>
           <button onClick={() => setMinimized(true)} title="Keep walking around">
             Minimize
           </button>
