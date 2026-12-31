@@ -6,6 +6,7 @@ import {
   useStore,
   type PlayerInfo,
 } from "../store";
+import { Icon } from "./Icon";
 
 function StreamView({
   stream,
@@ -105,7 +106,7 @@ export function VideoDock() {
       key: "screen:me",
       screen: true,
       content: <StreamView stream={screenStream} muted />,
-      label: <>🖥️ your screen</>,
+      label: <>Your screen</>,
     });
   }
   for (const [id, m] of peers) {
@@ -114,7 +115,7 @@ export function VideoDock() {
       key: `screen:${id}`,
       screen: true,
       content: <StreamView stream={m.screenStream} muted />,
-      label: <>🖥️ {players.get(id)?.name ?? "guest"}</>,
+      label: <>{players.get(id)?.name ?? "guest"}'s screen</>,
     });
   }
 
@@ -129,7 +130,7 @@ export function VideoDock() {
       ),
     label: (
       <>
-        {media.micOn ? "" : "🔇 "}
+        {!media.micOn && <Icon name="micOff" size={16} />}
         {myName} (you)
       </>
     ),
@@ -161,7 +162,7 @@ export function VideoDock() {
       ),
       label: (
         <>
-          {p?.micOn === false ? "🔇 " : ""}
+          {p?.micOn === false && <Icon name="micOff" size={16} />}
           {p?.name ?? "guest"}
         </>
       ),
@@ -183,10 +184,12 @@ export function VideoDock() {
       <span className="tile-name">{t.label}</span>
       <button
         className="tile-pin"
-        title={activePin === t.key ? "Unpin" : "Pin (make bigger)"}
+        aria-label={activePin === t.key ? "Shrink this video" : "Enlarge this video"}
+        aria-pressed={activePin === t.key}
+        title={activePin === t.key ? "Shrink" : "Enlarge"}
         onClick={() => togglePinnedTile(t.key)}
       >
-        📌
+        <Icon name={activePin === t.key ? "minus" : "plus"} size={16} />
       </button>
     </div>
   );
@@ -199,9 +202,10 @@ export function VideoDock() {
         <div className="gallery-top">
           <span>
             {tiles.filter((t) => !t.screen).length} in call
-            {activePin ? " — pinned" : ""}
           </span>
-          <button onClick={() => setVideoGallery(false)}>✕ Close</button>
+          <button onClick={() => setVideoGallery(false)}>
+            <Icon name="close" /> Close gallery
+          </button>
         </div>
         {main ? (
           <>
@@ -228,16 +232,21 @@ export function VideoDock() {
     <div className={`video-dock ${overTheater ? "over-theater" : ""}`}>
       {media.denied && (
         <div className="media-warning">
-          ⚠️ Camera/mic unavailable — check the site permissions in your
-          browser, then reload.
+          <Icon name="warning" />
+          <span>
+            Camera and microphone are blocked. Allow them in your browser's
+            site settings, then reload.
+          </span>
         </div>
       )}
       <button
         className="gallery-open"
-        title="Gallery view (full screen)"
+        aria-label="Open video gallery"
+        title="See everyone full screen"
         onClick={() => setVideoGallery(true)}
       >
-        ⛶ Gallery
+        <Icon name="grid" />
+        <span className="gallery-label">Gallery</span>
       </button>
       {ordered.map(renderTile)}
     </div>

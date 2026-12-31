@@ -2,6 +2,9 @@ import { createRoot } from "react-dom/client";
 import { DEFAULT_SPACE_ID } from "@gather/shared";
 import App from "./App";
 import { useStore } from "./store";
+import "@fontsource-variable/atkinson-hyperlegible-next";
+import "@fontsource/pixelify-sans/400.css";
+import "@fontsource/pixelify-sans/600.css";
 import "./styles.css";
 
 if (import.meta.env.DEV) {

@@ -9,16 +9,22 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@fontsource-variable/atkinson-hyperlegible-next": "^6.0.0",
+    "@fontsource/pixelify-sans": "^6.0.0",
     "@gather/shared": "workspace:*",
     "colyseus.js": "^0.16.0",
+    "gsap": "^3.15.1",
     "phaser": "^3.87.0",
+    "pixelarticons": "^2.4.2",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
+    "three": "^0.188.0",
     "zustand": "^5.0.3"
   },
   "devDependencies": {
     "@types/react": "^18.3.12",
     "@types/react-dom": "^18.3.1",
+    "@types/three": "^0.188.0",
     "@vitejs/plugin-react": "^4.3.4",
     "typescript": "^5.8.3",
     "vite": "^6.3.5"

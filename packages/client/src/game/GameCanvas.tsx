@@ -6,10 +6,15 @@ export function GameCanvas() {
   const hostRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    const game = new Phaser.Game({
+    let game: Phaser.Game | undefined;
+    let alive = true;
+    const start = () => {
+      if (!alive) return;
+      game = new Phaser.Game({
       type: Phaser.AUTO,
       parent: hostRef.current!,
-      backgroundColor: "#16181d",
+      // The grass tile, so the lawn runs on past the edge of the map.
+      backgroundColor: "#7bad2c",
       pixelArt: true,
       scale: {
         mode: Phaser.Scale.RESIZE,
@@ -18,7 +23,19 @@ export function GameCanvas() {
       },
       scene: [SpaceScene],
     });
-    return () => game.destroy(true);
+    };
+    // Canvas text can't swap fonts later, so name tags wait for theirs.
+    Promise.race([
+      Promise.all([
+        document.fonts.load('10px "Pixelify Sans"'),
+        document.fonts.load('600 10px "Pixelify Sans"'),
+      ]),
+      new Promise((resolve) => setTimeout(resolve, 1500)),
+    ]).then(start, start);
+    return () => {
+      alive = false;
+      game?.destroy(true);
+    };
   }, []);
 
   return <div ref={hostRef} className="game-canvas" />;

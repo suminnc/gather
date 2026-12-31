@@ -8,6 +8,7 @@ import {
 } from "@gather/shared";
 import { bumpDraft, patchEditor, showEditorToast, useStore } from "../store";
 import { FloatingPanel } from "../ui/FloatingPanel";
+import { Icon } from "../ui/Icon";
 
 const RES = CUSTOM_TILE_RES; // backing pixels per tile side
 const VIEW = 384; // on-screen canvas size (RES * 6)
@@ -274,7 +275,7 @@ export function TileDesigner({ onClose }: { onClose: () => void }) {
     }
     const data = backing.current.toDataURL("image/png");
     if (data.length > MAX_CUSTOM_TILE_DATA) {
-      showEditorToast("Design too detailed to store — simplify it a little");
+      showEditorToast("That design is too detailed to store. Simplify it a little");
       return;
     }
     const gid =
@@ -283,7 +284,7 @@ export function TileDesigner({ onClose }: { onClose: () => void }) {
     bumpDraft();
     // Hand the new design straight to the matching paint tool.
     patchEditor({ tool: kind, gid });
-    showEditorToast("Design added — paint with it, then Save the map");
+    showEditorToast("Design added. Paint with it, then save the map");
   };
 
   return (
@@ -296,7 +297,9 @@ export function TileDesigner({ onClose }: { onClose: () => void }) {
       <div className="editor-header fp-drag">
         <span>Tile designer</span>
         <div>
-          <button onClick={onClose}>✕</button>
+          <button className="quiet" aria-label="Close tile designer" onClick={onClose}>
+            <Icon name="close" />
+          </button>
         </div>
       </div>
       {crop ? (
@@ -369,7 +372,7 @@ export function TileDesigner({ onClose }: { onClose: () => void }) {
             >
               Clear
             </button>
-            <button onClick={() => fileInput.current?.click()}>Import…</button>
+            <button onClick={() => fileInput.current?.click()}>Import</button>
             <input
               ref={fileInput}
               type="file"

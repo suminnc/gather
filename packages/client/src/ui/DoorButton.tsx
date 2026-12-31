@@ -1,6 +1,7 @@
 import { DOOR_GID, doorInsideZones } from "@gather/shared";
 import { sendDoorToggle } from "../net/connection";
 import { useStore } from "../store";
+import { Icon } from "./Icon";
 
 /**
  * Shown while standing next to a door you may operate (inside its zone;
@@ -28,7 +29,8 @@ export function DoorButton() {
       className="door-btn"
       onClick={() => sendDoorToggle(door.x, door.y)}
     >
-      {locked ? "🔓 Unlock door" : "🔒 Lock door"}
+      <Icon name={locked ? "unlock" : "lock"} />
+      {locked ? "Unlock door" : "Lock door"}
     </button>
   );
 }
