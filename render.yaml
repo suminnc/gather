@@ -15,3 +15,8 @@ services:
     envVars:
       - key: NODE_VERSION
         value: "22"
+      # Call relay (free Metered account). Unset = direct calls only.
+      - key: METERED_TURN_APP
+        sync: false
+      - key: METERED_TURN_API_KEY
+        sync: false

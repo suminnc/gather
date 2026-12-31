@@ -16,6 +16,8 @@ export interface PlayerInfo {
   sitting: boolean;
   /** Kart id while riding, "" otherwise. */
   riding: string;
+  /** Last of our moves the server handled; undefined on older servers. */
+  moveSeq?: number;
 }
 
 export interface KartInfo {
